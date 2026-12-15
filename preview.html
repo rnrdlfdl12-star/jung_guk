@@ -1,0 +1,392 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>지상군 무기체계 | Prompt Builder</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg:#0b1015;
+  --panel:#141c24;
+  --border:#303c48;
+  --text:#edf2f6;
+  --muted:#9aaab8;
+  --accent:#f4a340;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);
+font-family:"Pretendard","Malgun Gothic",sans-serif;font-size:14px;line-height:1.6}
+header{border-bottom:1px solid var(--border);padding:28px 5%;background:#10171e}
+header small{color:var(--accent);font-weight:700;letter-spacing:3px}
+h1{font-size:clamp(23px,3vw,34px);margin:8px 0}
+h2{font-size:19px;margin:0 0 15px}
+p{color:var(--muted);margin:6px 0}
+button,input,textarea{font:inherit}
+button{cursor:pointer;border:1px solid var(--border);background:#202b35;
+color:var(--text);border-radius:6px;padding:10px 14px;transition:.15s}
+button:hover{border-color:var(--accent)}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent)}
+.primary{background:var(--accent);color:#16120b;border-color:var(--accent);font-weight:700}
+.toolbar{display:flex;gap:9px;flex-wrap:wrap;padding:20px 5%;align-items:center}
+.stats{margin-left:auto;color:var(--muted);font-size:13px}
+main{max-width:1600px;margin:auto;padding:0 5% 35px;
+display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px;align-items:start}
+.section{background:var(--panel);border:1px solid var(--border);border-radius:10px;
+padding:22px;margin-bottom:16px}
+.section-title{display:flex;align-items:center;gap:12px}
+.number{color:var(--accent);font-family:monospace;font-size:17px}
+.english{color:var(--muted);font-size:12px;letter-spacing:1px}
+.count{margin-left:auto;color:var(--accent);font-size:12px}
+.keywords{display:flex;gap:7px;flex-wrap:wrap;margin:16px 0}
+.chip{font-size:12px;padding:7px 11px;border-radius:5px;background:#19232c}
+.chip[aria-pressed="true"]{background:#493421;color:#ffbc6f;border-color:var(--accent)}
+textarea,input{background:#0c1218;border:1px solid var(--border);color:var(--text);
+border-radius:6px;padding:12px;width:100%}
+textarea{resize:vertical;min-height:75px;line-height:1.7}
+.examples{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.examples button{font-size:12px}
+details{margin:12px 0;color:var(--muted)}
+summary{cursor:pointer}
+.preview{position:sticky;top:20px;background:var(--panel);border:1px solid var(--border);
+border-radius:10px;padding:22px}
+#output{min-height:560px;font-size:13px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.progress{height:5px;background:#313a43;border-radius:8px;overflow:hidden;margin:12px 0 18px}
+#bar{height:100%;background:var(--accent);transition:width .2s}
+#message{min-height:24px;color:var(--accent);font-size:13px}
+.search{margin-bottom:16px}
+footer{border-top:1px solid var(--border);padding:20px 5%;color:var(--muted);font-size:12px}
+@media(max-width:900px){
+  main{grid-template-columns:1fr}
+  .preview{position:static}
+  #output{min-height:400px}
+  .stats{margin-left:0;width:100%}
+}
+</style>
+</head>
+<body>
+<header>
+  <small>GROUND FORCES / PROMPT BUILDER</small>
+  <h1>지상군 무기체계 프롬프트 빌더</h1>
+  <p>키워드를 선택하거나 직접 입력하여 GPT 이미지 생성용 프롬프트를 구성하세요.</p>
+</header>
+
+<div class="toolbar">
+  <button onclick="preset(0)">현대 대한민국 육군</button>
+  <button onclick="preset(1)">2040 미래 지상군</button>
+  <button onclick="resetAll()">전체 초기화</button>
+  <span class="stats">9개 구조 · 180개 키워드 · 18개 예시</span>
+</div>
+
+<main>
+<div>
+  <input class="search" id="search" type="search"
+  placeholder="키워드 검색 (예: 전차, 극사실주의, 광각)"
+  aria-label="키워드 검색">
+  <div id="sections"></div>
+</div>
+
+<aside class="preview">
+  <h2>완성 프롬프트</h2>
+  <p id="progressText">0 / 9 항목 구성 완료</p>
+  <div class="progress"><div id="bar"></div></div>
+  <textarea id="output" readonly aria-label="생성된 프롬프트"></textarea>
+  <p id="length"></p>
+  <div class="actions">
+    <button class="primary" onclick="copyPrompt()">프롬프트 복사</button>
+    <button onclick="downloadPrompt('md')">MD 다운로드</button>
+    <button onclick="downloadPrompt('txt')">TXT 다운로드</button>
+    <button onclick="openGPT()">ChatGPT 열기 ↗</button>
+  </div>
+  <p id="message" role="status"></p>
+  <p>복사한 프롬프트를 ChatGPT에 붙여 넣고 이미지 생성을 요청하세요.</p>
+</aside>
+</main>
+
+<footer>
+  생성 이미지는 실제 사진 또는 확정된 미래 무기체계가 아닌 AI 시각화 결과입니다.
+  4K·8K 등의 키워드는 실제 출력 해상도를 보장하지 않습니다.
+</footer>
+
+<script>
+const data = [
+{
+  name:"역할 설정", en:"Role",
+  desc:"AI의 전문적인 표현 관점을 지정합니다.",
+  keywords:"군사 전문 사진작가|방산 기술 전문가|무기체계 콘셉트 디자이너|미래 기술 연구원|기계공학 전문가|군사 전문 기자|전차 디자인 전문가|국방 연구원|로봇공학 전문가|영화 콘셉트 아티스트|산업 디자이너|밀리터리 일러스트레이터|군사 역사 전문가|방산 홍보 전문가|다큐멘터리 감독|3D 모델링 전문가|시각효과 전문가|기술 시각화 전문가|제품 사진작가|방산 전시회 디자이너",
+  examples:[
+    "당신은 군사 전문 사진작가입니다.",
+    "당신은 미래 방산 기술 전문 콘셉트 디자이너입니다."
+  ]
+},
+{
+  name:"목적 설정", en:"Objective",
+  desc:"이미지의 활용 목적을 지정합니다.",
+  keywords:"방산 전시회|신사업 기획|무기체계 홍보|기술 소개|투자 제안|제품 콘셉트|기업 홍보|사업계획 발표|방산 수출 홍보|국방 기술 전시|기업 브로슈어|기술 발전 전망|교육용 시각자료|군사 다큐멘터리|미래 국방 비전|기술 비교 분석|연구개발 제안|제품 디자인 검토|국방 기술 소개|미래 산업 시각화",
+  examples:[
+    "국제 방산 전시회용 지상군 장비 홍보 이미지를 제작해 주세요.",
+    "미래 지상군 기술 발전 방향을 소개하는 신사업 발표용 이미지를 제작해 주세요."
+  ]
+},
+{
+  name:"대상 설정", en:"Subject",
+  desc:"이미지에 등장할 핵심 피사체를 지정합니다.",
+  keywords:"K2 흑표 전차|K1A2 전차|K9 자주포|K10 탄약운반장갑차|K21 보병전투차량|K808 차륜형 장갑차|K239 천무|K30 비호|K200 장갑차|K600 장애물개척전차|무인 지상차량(UGV)|사족보행 정찰 로봇|정찰 드론|무인 수송차량|차세대 전차|이동형 레이더|이동형 지휘통제차량|군용 통신차량|군용 구난차량|유·무인 복합체계",
+  examples:[
+    "K2 흑표 전차와 K9 자주포를 중심으로 표현해 주세요.",
+    "미래형 전차, 무인 지상차량, 사족보행 정찰 로봇을 함께 표현해 주세요."
+  ]
+},
+{
+  name:"환경 설정", en:"Context",
+  desc:"장소, 시간 및 기상 등의 배경을 지정합니다.",
+  keywords:"군사훈련장|산악지형|사막지형|설원지형|평야지형|도심 모의훈련장|방산 전시관|군사 연구시설|장비 생산공장|군용 차량 시험장|새벽 안개|일몰 환경|흐린 날씨|맑은 하늘|우천 환경|먼지가 날리는 환경|미래형 군사기지|정비 격납고|야간 훈련장|실내 촬영 스튜디오",
+  examples:[
+    "대한민국 산악지형의 넓은 군사훈련장을 배경으로 설정해 주세요.",
+    "미래형 방산 전시관 내부에 장비가 전시된 모습을 표현해 주세요."
+  ]
+},
+{
+  name:"세부 묘사", en:"Detail",
+  desc:"외형과 소재의 시각적 특징을 지정합니다.",
+  keywords:"모듈형 장갑|디지털 위장 도색|무광 금속|복합 소재 외관|정교한 궤도|미래형 센서 외관|광학 카메라 외관|통신 안테나|디지털 디스플레이|올리브 그린 도색|금속 표면 질감|미세한 흠집|자연스러운 마모|흙먼지 표현|빗물 반사|정밀한 기계 부품 외관|각진 차체 디자인|유선형 차체 디자인|사실적인 차량 비율|세련된 산업 디자인",
+  examples:[
+    "위장 도색, 장갑판, 궤도, 금속 표면의 흠집과 흙먼지를 사실적으로 표현해 주세요.",
+    "미래형 센서 외관, 모듈형 장갑, 무광 금속 질감을 적용해 주세요."
+  ]
+},
+{
+  name:"스타일 설정", en:"Style",
+  desc:"전체적인 시각 표현 방식을 지정합니다.",
+  keywords:"극사실주의|포토리얼리즘|시네마틱|군사 다큐멘터리|밀리터리 리얼리즘|미래형 콘셉트 아트|3D 렌더링|언리얼 엔진 스타일|기술 인포그래픽|기술 일러스트|산업 디자인 렌더링|제품 홍보 사진|보도 사진|미니멀리즘|다크 모드|하이테크 스타일|근미래 SF|레트로 밀리터리|디지털 트윈 시각화|프리미엄 광고 스타일",
+  examples:[
+    "극사실주의 군사 다큐멘터리 사진 스타일로 표현해 주세요.",
+    "전문적인 시네마틱 3D 콘셉트 아트 스타일로 표현해 주세요."
+  ]
+},
+{
+  name:"촬영 기법", en:"Camera",
+  desc:"렌즈, 카메라 구도 및 조명을 지정합니다.",
+  keywords:"24mm 광각 렌즈|35mm 렌즈|50mm 표준 렌즈|85mm 망원 렌즈|로우 앵글|하이 앵글|아이레벨|정면 구도|측면 구도|45도 사선 구도|버드아이 뷰|드론 항공 촬영|클로즈업|파노라마|얕은 피사계 심도|자연광|역광|영화적 조명|골든아워|스튜디오 조명",
+  examples:[
+    "35mm 렌즈와 로우 앵글, 자연광을 활용해 주세요.",
+    "85mm 렌즈와 얕은 심도로 피사체를 선명하게 표현해 주세요."
+  ]
+},
+{
+  name:"제약조건", en:"Constraints",
+  desc:"불필요한 표현이나 시각적 오류를 제한합니다.",
+  keywords:"외형 왜곡 제외|비현실적인 비율 제외|중복 부품 제외|부자연스러운 궤도 제외|잘못된 바퀴 형태 제외|과도한 발광 제외|공상과학 무기 제외|과도한 폭발 제외|잔혹한 표현 제외|만화적 표현 제외|깨진 문자 제외|워터마크 제외|불필요한 로고 제외|저해상도 제외|과도한 흐림 제외|과도한 노이즈 제외|부자연스러운 그림자 제외|과도한 색상 보정 제외|실제 기밀정보 제외|불필요한 배경 요소 제외",
+  examples:[
+    "비현실적인 차량 비율, 중복 부품 및 왜곡된 외형을 제외해 주세요.",
+    "과도한 발광, 폭발, 깨진 문자와 실제 기밀정보를 제외해 주세요."
+  ]
+},
+{
+  name:"출력 형식", en:"Output",
+  desc:"이미지 비율, 품질 및 활용 형태를 지정합니다.",
+  keywords:"16:9 비율|4:3 비율|1:1 비율|3:2 비율|9:16 비율|21:9 와이드 비율|FHD 수준|4K 수준|8K 수준|고해상도|초정밀 디테일|선명한 이미지|HDR 느낌|PPT 발표용|포스터 제작용|브로슈어 제작용|웹사이트 배너용|전시회 홍보용|제품 카탈로그용|배경 제거 이미지",
+  examples:[
+    "16:9 가로형 고해상도 PPT 발표용 이미지로 제작해 주세요.",
+    "3:2 비율의 고해상도 제품 카탈로그용 이미지로 제작해 주세요."
+  ]
+}
+];
+
+const presets = [
+[
+  "당신은 군사 전문 사진작가입니다.",
+  "국제 방산 전시회 홍보용 이미지를 제작해 주세요.",
+  "K2 흑표 전차, K9 자주포, K21 보병전투차량을 표현해 주세요.",
+  "대한민국 산악 군사훈련장, 이른 아침의 옅은 안개를 배경으로 설정해 주세요.",
+  "실제 장비의 외형, 위장 도색, 금속 질감과 자연스러운 흙먼지를 표현해 주세요.",
+  "극사실주의 군사 다큐멘터리 사진 스타일을 적용해 주세요.",
+  "35mm 렌즈, 로우 앵글, 45도 사선 구도와 자연광을 활용해 주세요.",
+  "외형 왜곡, 과도한 CG, 폭발, 워터마크 및 불필요한 문자를 제외해 주세요.",
+  "16:9 가로형 고해상도 발표용 이미지를 생성해 주세요."
+],
+[
+  "당신은 미래 방산 기술 전문 콘셉트 디자이너이자 산업 디자인 전문가입니다.",
+  "2040년 대한민국 육군의 미래 기술 발전 방향을 소개하기 위한 방산 전시회용 이미지를 제작해 주세요.",
+  "미래형 전차, 무인 지상차량, 사족보행 정찰 로봇, 정찰 드론 및 이동형 지휘통제차량을 표현해 주세요.",
+  "대한민국의 산악지형을 배경으로 미래형 군사훈련장에 첨단 장비가 함께 배치된 모습을 구현해 주세요.",
+  "현대 지상군 장비를 기반으로 모듈형 장갑, 미래형 센서 외관, 무광 금속 질감, 디지털 위장 도색과 세련된 산업 디자인을 적용해 주세요.",
+  "근미래 밀리터리 리얼리즘과 극사실주의 사진 스타일을 결합해 주세요.",
+  "24mm 광각 렌즈, 로우 앵글, 영화적 조명과 골든아워의 자연광을 활용해 주세요.",
+  "비현실적인 공상과학 무기, 과도한 발광 효과, 비정상적인 기계 구조 및 실제 기밀정보를 제외해 주세요.",
+  "16:9 가로형, 고해상도, 미래 방산 신사업 발표용 실사 콘셉트 이미지를 생성해 주세요."
+]
+];
+
+const selections = data.map(()=>new Set());
+const fields = [];
+const container = document.getElementById("sections");
+
+function make(tag, className, content){
+  const el=document.createElement(tag);
+  if(className)el.className=className;
+  if(content!==undefined)el.textContent=content;
+  return el;
+}
+
+data.forEach((d,i)=>{
+  const section=make("section","section");
+  const heading=make("div","section-title");
+  heading.append(
+    make("span","number",String(i+1).padStart(2,"0")),
+    make("strong","",d.name),
+    make("span","english",d.en)
+  );
+  const counter=make("span","count","0개 선택");
+  heading.append(counter);
+  section.append(heading,make("p","",d.desc));
+
+  const keywordBox=make("div","keywords");
+  const chips=d.keywords.split("|").map(word=>{
+    const b=make("button","chip",word);
+    b.type="button";
+    b.setAttribute("aria-pressed","false");
+    b.onclick=()=>{
+      if(selections[i].has(word))selections[i].delete(word);
+      else selections[i].add(word);
+      update();
+    };
+    keywordBox.append(b);
+    return b;
+  });
+  section.append(keywordBox);
+
+  const detail=make("details");
+  detail.append(make("summary","", "예시 프롬프트 2개 보기"));
+  const examples=make("div","examples");
+  d.examples.forEach((example,j)=>{
+    detail.append(make("p","",`${j+1}. ${example}`));
+    const b=make("button","",`예시 ${j+1} 적용`);
+    b.onclick=()=>{
+      selections[i].clear();
+      fields[i].value=example;
+      update();
+    };
+    examples.append(b);
+  });
+  detail.append(examples);
+  section.append(detail);
+
+  const area=make("textarea");
+  area.placeholder="직접 입력하거나 위 키워드를 선택하세요.";
+  area.setAttribute("aria-label",d.name+" 직접 입력");
+  area.oninput=update;
+  section.append(area);
+  fields.push(area);
+  d.chips=chips;
+  d.counter=counter;
+  container.append(section);
+});
+
+function update(){
+  let completed=0;
+  const parts=[];
+  data.forEach((d,i)=>{
+    const words=[...selections[i]];
+    const custom=fields[i].value.trim();
+    d.counter.textContent=`${words.length}개 선택`;
+    d.chips.forEach(b=>{
+      b.setAttribute("aria-pressed",String(selections[i].has(b.textContent)));
+    });
+    if(custom||words.length){
+      completed++;
+      const lines=[];
+      if(custom)lines.push(custom);
+      if(words.length)lines.push("적용 키워드: "+words.join(", "));
+      parts.push(`[${d.en} / ${d.name}]\n${lines.join("\n")}`);
+    }
+  });
+  const result=parts.length
+    ? parts.join("\n\n")+
+      "\n\n위 조건을 종합하여 지상군 무기체계 이미지 1장을 생성해 주세요."
+    : "";
+  document.getElementById("output").value=result;
+  document.getElementById("progressText").textContent=`${completed} / 9 항목 구성 완료`;
+  document.getElementById("bar").style.width=(completed/9*100)+"%";
+  document.getElementById("length").textContent=`${result.length.toLocaleString()}자`;
+}
+
+function preset(n){
+  fields.forEach((field,i)=>{
+    selections[i].clear();
+    field.value=presets[n][i];
+  });
+  update();
+  notify(n===0?"현대 지상군 프리셋 적용 완료":"2040년 미래 지상군 프리셋 적용 완료");
+}
+
+function resetAll(){
+  fields.forEach((field,i)=>{
+    field.value="";
+    selections[i].clear();
+  });
+  update();
+  notify("모든 항목을 초기화했습니다.");
+}
+
+document.getElementById("search").addEventListener("input",e=>{
+  const q=e.target.value.trim().toLowerCase();
+  data.forEach(d=>{
+    d.chips.forEach(b=>{
+      b.hidden=!b.textContent.toLowerCase().includes(q);
+      b.style.display=b.hidden?"none":"";
+    });
+  });
+});
+
+function notify(message){
+  document.getElementById("message").textContent=message;
+}
+
+async function copyPrompt(){
+  const output=document.getElementById("output");
+  if(!output.value)return notify("먼저 프롬프트를 구성해 주세요.");
+  try{
+    await navigator.clipboard.writeText(output.value);
+    notify("프롬프트를 복사했습니다.");
+  }catch{
+    output.focus();
+    output.select();
+    try{
+      if(document.execCommand("copy"))notify("프롬프트를 복사했습니다.");
+      else notify("선택된 내용을 Ctrl+C로 복사해 주세요.");
+    }catch{
+      notify("선택된 내용을 Ctrl+C로 복사해 주세요.");
+    }
+  }
+}
+
+function downloadPrompt(ext){
+  const value=document.getElementById("output").value;
+  if(!value)return notify("먼저 프롬프트를 구성해 주세요.");
+  const content=ext==="md"
+    ? "# 지상군 무기체계 이미지 생성 프롬프트\n\n"+
+      value.replace(/^\[(.+)\]$/gm,"## $1")
+    : value;
+  const blob=new Blob([content],{type:"text/plain;charset=utf-8"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;
+  a.download="ground_forces_prompt."+ext;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  notify("다운로드를 요청했습니다.");
+}
+
+function openGPT(){
+  window.open("https://chatgpt.com/","_blank","noopener,noreferrer");
+}
+
+preset(1);
+</script>
+</body>
+</html>
